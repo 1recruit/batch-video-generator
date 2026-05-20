@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>批量视频生成器</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="page-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="container">
+    <header class="site-header">
+      <div class="logo">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+      </div>
+      <h1>批量视频生成器</h1>
+      <p class="subtitle">把重复的工序，交给温柔的工具</p>
+    </header>
+
+    <main class="steps">
+      <!-- Step 1: Template -->
+      <section class="step-card" id="step-template">
+        <div class="step-badge">01</div>
+        <h2>上传视频模板</h2>
+        <p class="step-desc">选择一段作为基础画面的视频</p>
+
+        <div class="upload-area" id="template-zone">
+          <input type="file" id="template-input" accept="video/mp4,video/*">
+          <div class="upload-content">
+            <div class="upload-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <p class="upload-title">点击或拖拽上传视频</p>
+            <p class="upload-hint">支持 MP4、MOV 格式</p>
+          </div>
+        </div>
+
+        <div class="file-chip hidden" id="template-info">
+          <span class="chip-icon">🎬</span>
+          <span class="chip-text"></span>
+        </div>
+      </section>
+
+      <!-- Step 2: CSV -->
+      <section class="step-card" id="step-csv">
+        <div class="step-badge">02</div>
+        <h2>上传数据表格</h2>
+        <p class="step-desc">CSV 文件，每一行对应一个生成的视频</p>
+
+        <div class="upload-area" id="csv-zone">
+          <input type="file" id="csv-input" accept=".csv">
+          <div class="upload-content">
+            <div class="upload-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </div>
+            <p class="upload-title">点击或拖拽上传 CSV</p>
+            <p class="upload-hint">第一行为表头，如 name, title</p>
+          </div>
+        </div>
+
+        <div class="file-chip hidden" id="csv-info">
+          <span class="chip-icon">📊</span>
+          <span class="chip-text"></span>
+        </div>
+
+        <div class="csv-vars hidden" id="csv-preview"></div>
+      </section>
+
+      <!-- Step 3: Overlays (Text + Image) -->
+      <section class="step-card" id="step-overlay">
+        <div class="step-badge">03</div>
+        <h2>设计画面内容</h2>
+        <p class="step-desc">叠加文字或图片，用 <span class="tag">{{列名}}</span> 引用表格数据</p>
+
+        <div id="overlays-list"></div>
+
+        <div class="overlay-actions">
+          <button class="btn-add" id="add-text-overlay">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            添加文字
+          </button>
+          <button class="btn-add" id="add-image-overlay">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            添加图片
+          </button>
+        </div>
+
+        <div class="image-library hidden" id="image-library">
+          <p class="library-title">📁 素材图片库</p>
+          <div class="upload-area small" id="image-upload-zone">
+            <input type="file" id="image-upload-input" accept="image/*" multiple>
+            <div class="upload-content">
+              <p class="upload-title">上传素材图片</p>
+              <p class="upload-hint">图片文件名需与 CSV 中对应列的值一致</p>
+            </div>
+          </div>
+          <div class="image-chips" id="image-chips"></div>
+        </div>
+      </section>
+
+      <!-- Step 4: Audio & Subtitle -->
+      <section class="step-card" id="step-media">
+        <div class="step-badge">04</div>
+        <h2>音频与字幕</h2>
+        <p class="step-desc">可选：替换背景音乐，或烧录字幕</p>
+
+        <!-- Audio -->
+        <div class="media-block">
+          <label class="toggle-label">
+            <input type="checkbox" id="enable-audio">
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">替换/混音背景音乐</span>
+          </label>
+
+          <div class="media-body hidden" id="audio-panel">
+            <div class="upload-area small" id="audio-zone">
+              <input type="file" id="audio-input" accept="audio/*">
+              <div class="upload-content">
+                <p class="upload-title">上传音频文件</p>
+                <p class="upload-hint">MP3、WAV、AAC</p>
+              </div>
+            </div>
+            <div class="file-chip hidden" id="audio-info">
+              <span class="chip-icon">🎵</span>
+              <span class="chip-text"></span>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>处理方式</label>
+                <select id="audio-mode">
+                  <option value="replace">完全替换原声</option>
+                  <option value="mix">与原声混音</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>混音音量 <span id="vol-val">80%</span></label>
+                <input type="range" id="audio-volume" min="10" max="200" value="80">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtitle -->
+        <div class="media-block">
+          <label class="toggle-label">
+            <input type="checkbox" id="enable-subtitle">
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">烧录字幕</span>
+          </label>
+
+          <div class="media-body hidden" id="subtitle-panel">
+            <div class="field-row">
+              <div class="field grow">
+                <label>字幕来源</label>
+                <select id="subtitle-source">
+                  <option value="csv-column">CSV 列（动态文字）</option>
+                  <option value="srt-file">上传 SRT 字幕文件</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="subtitle-csv-panel">
+              <div class="field-row">
+                <div class="field grow">
+                  <label>CSV 字幕列名</label>
+                  <input type="text" id="subtitle-column" placeholder="例如：subtitle">
+                </div>
+              </div>
+            </div>
+
+            <div id="subtitle-srt-panel" class="hidden">
+              <div class="upload-area small" id="subtitle-zone">
+                <input type="file" id="subtitle-input" accept=".srt">
+                <div class="upload-content">
+                  <p class="upload-title">上传 SRT 字幕</p>
+                </div>
+              </div>
+              <div class="file-chip hidden" id="subtitle-info">
+                <span class="chip-icon">📝</span>
+                <span class="chip-text"></span>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>字幕位置</label>
+                <select id="subtitle-pos">
+                  <option value="bottom-center">底部居中</option>
+                  <option value="bottom-left">底部偏左</option>
+                  <option value="top-center">顶部居中</option>
+                  <option value="center">正中间</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>字号</label>
+                <input type="number" id="subtitle-size" value="36">
+              </div>
+              <div class="field">
+                <label>颜色</label>
+                <select id="subtitle-color">
+                  <option value="white">白色</option>
+                  <option value="yellow">黄色</option>
+                  <option value="white" selected>白色+描边</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 5: Generate -->
+      <section class="step-card" id="step-generate">
+        <div class="step-badge">05</div>
+        <h2>开始生成</h2>
+        <p class="step-desc">给输出文件起个前缀，然后安心等待</p>
+
+        <div class="generate-config">
+          <label class="input-soft">
+            <span>文件名前缀</span>
+            <input type="text" id="output-prefix" value="video" placeholder="video">
+          </label>
+        </div>
+
+        <button class="btn-generate" id="start-generate" disabled>
+          <span class="btn-text">开始批量生成</span>
+          <span class="btn-shine"></span>
+        </button>
+
+        <div class="progress-wrap hidden" id="progress-panel">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <p class="progress-label" id="progress-text">准备中...</p>
+        </div>
+      </section>
+
+      <!-- Jobs -->
+      <section class="step-card jobs-card" id="step-jobs">
+        <h2>生成记录</h2>
+        <div id="jobs-list"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Batch Video Generator · 让重复的工作变得温柔一点</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

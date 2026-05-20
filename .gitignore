@@ -1,0 +1,6 @@
+node_modules/
+uploads/
+output/
+*.log
+.DS_Store
+.claude/
